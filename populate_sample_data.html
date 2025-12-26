@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Populate Sample Data</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .step { margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 5px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Analytics Data Population Tool</h1>
+        
+        <div class="step">
+            <h3>Step 1: User Registration & Login</h3>
+            <button onclick="loginUser()">Login/Register User</button>
+            <div id="loginResult"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 2: Add Sample Expenses</h3>
+            <button onclick="addSampleExpenses()">Add Sample Expenses</button>
+            <div id="expenseResult"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 3: Test Analytics Endpoints</h3>
+            <button onclick="testAnalytics()">Test Analytics</button>
+            <div id="analyticsResult"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 4: Direct Expense Creation</h3>
+            <button onclick="createDirectExpenses()">Create Direct Expenses</button>
+            <div id="directResult"></div>
+        </div>
+    </div>
+
+    <script>
+        let authToken = null;
+        let userId = null;
+        
+        async function loginUser() {
+            const resultDiv = document.getElementById('loginResult');
+            resultDiv.innerHTML = 'Attempting login...';
+            
+            try {
+                // First try to login
+                let response = await fetch('http://localhost:8081/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'test@example.com',
+                        password: 'password123'
+                    })
+                });
+                
+                if (!response.ok) {
+                    // If login fails, try to register
+                    console.log('Login failed, attempting registration...');
+                    response = await fetch('http://localhost:8081/api/auth/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: 'testuser',
+                            email: 'test@example.com',
+                            password: 'password123'
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        // Now login after registration
+                        response = await fetch('http://localhost:8081/api/auth/login', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                email: 'test@example.com',
+                                password: 'password123'
+                            })
+                        });
+                    }
+                }
+                
+                const data = await response.json();
+                console.log('Login/Register response:', data);
+                
+                if (data.token) {
+                    authToken = data.token;
+                    userId = data.user?.id;
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <strong>Success!</strong> User logged in successfully.
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            <strong>Error:</strong> ${data.message || 'Login failed'}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        async function addSampleExpenses() {
+            const resultDiv = document.getElementById('expenseResult');
+            
+            if (!authToken) {
+                resultDiv.innerHTML = '<div class="error">Please login first!</div>';
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:8081/api/test/add-sample-expenses?username=testuser', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.text();
+                console.log('Sample expenses response:', data);
+                
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        <strong>Success!</strong> Sample expenses added.
+                        <pre>${data}</pre>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Sample expenses error:', error);
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        async function testAnalytics() {
+            const resultDiv = document.getElementById('analyticsResult');
+            
+            if (!authToken) {
+                resultDiv.innerHTML = '<div class="error">Please login first!</div>';
+                return;
+            }
+            
+            try {
+                const headers = {
+                    'Authorization': `Bearer ${authToken}`,
+                    'Content-Type': 'application/json'
+                };
+                
+                // Test all analytics endpoints
+                const [summaryResponse, categoryResponse, trendsResponse] = await Promise.all([
+                    fetch('http://localhost:8081/api/analytics/monthly-summary?month=07&year=2025', { headers }),
+                    fetch('http://localhost:8081/api/analytics/category-breakdown?month=07&year=2025', { headers }),
+                    fetch('http://localhost:8081/api/analytics/monthly-trends?months=12', { headers })
+                ]);
+                
+                const [summary, category, trends] = await Promise.all([
+                    summaryResponse.json(),
+                    categoryResponse.json(),
+                    trendsResponse.json()
+                ]);
+                
+                console.log('Analytics data:', { summary, category, trends });
+                
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        <strong>Analytics Test Results:</strong>
+                        <h4>Monthly Summary:</h4>
+                        <pre>${JSON.stringify(summary, null, 2)}</pre>
+                        <h4>Category Breakdown:</h4>
+                        <pre>${JSON.stringify(category, null, 2)}</pre>
+                        <h4>Monthly Trends:</h4>
+                        <pre>${JSON.stringify(trends, null, 2)}</pre>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Analytics test error:', error);
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        async function createDirectExpenses() {
+            const resultDiv = document.getElementById('directResult');
+            
+            if (!authToken) {
+                resultDiv.innerHTML = '<div class="error">Please login first!</div>';
+                return;
+            }
+            
+            try {
+                const expenses = [
+                    { amount: 1500, category: 'Food', description: 'Groceries', date: '2025-07-15' },
+                    { amount: 800, category: 'Transport', description: 'Gas', date: '2025-07-16' },
+                    { amount: 2000, category: 'Entertainment', description: 'Movie tickets', date: '2025-07-17' },
+                    { amount: 1200, category: 'Utilities', description: 'Electricity bill', date: '2025-07-18' },
+                    { amount: 500, category: 'Healthcare', description: 'Medicine', date: '2025-06-15' },
+                    { amount: 3000, category: 'Education', description: 'Course fee', date: '2025-06-16' },
+                    { amount: 1000, category: 'Shopping', description: 'Clothes', date: '2025-05-15' },
+                    { amount: 2500, category: 'Travel', description: 'Train tickets', date: '2025-05-16' }
+                ];
+                
+                const results = [];
+                
+                for (const expense of expenses) {
+                    const response = await fetch('http://localhost:8081/api/expenses', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${authToken}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            amount: expense.amount,
+                            category: expense.category,
+                            description: expense.description,
+                            date: expense.date
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    results.push(result);
+                }
+                
+                console.log('Direct expenses created:', results);
+                
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        <strong>Success!</strong> Created ${results.length} direct expenses.
+                        <pre>${JSON.stringify(results, null, 2)}</pre>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Direct expenses error:', error);
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        // Auto-login on page load
+        window.addEventListener('load', function() {
+            setTimeout(loginUser, 1000);
+        });
+    </script>
+</body>
+</html>

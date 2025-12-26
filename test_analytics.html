@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Analytics API</title>
+</head>
+<body>
+    <h1>Test Analytics API</h1>
+    <div id="results"></div>
+
+    <script>
+        // Test analytics endpoints
+        const baseURL = 'http://localhost:8081/api';
+        
+        // Get token from localStorage (assuming user is logged in)
+        const token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJuYXJlbmRyYWthZGRAZ21haWwuY29tIiwiaWF0IjoxNzM3MTQ4OTE5LCJleHAiOjE3MzcxNTI1MTl9.nLyBQ8qzOCQR7mRsyRQlI2I_RqWWoUQcXvzPEqwlJpE';
+        
+        async function testAPI() {
+            const headers = {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            };
+            
+            try {
+                // Test monthly summary
+                console.log('Testing monthly summary...');
+                const summaryResponse = await fetch(`${baseURL}/analytics/monthly-summary?month=07&year=2025`, {
+                    headers
+                });
+                const summaryData = await summaryResponse.json();
+                console.log('Monthly summary:', summaryData);
+                
+                // Test category breakdown
+                console.log('Testing category breakdown...');
+                const categoryResponse = await fetch(`${baseURL}/analytics/category-breakdown?month=07&year=2025`, {
+                    headers
+                });
+                const categoryData = await categoryResponse.json();
+                console.log('Category breakdown:', categoryData);
+                
+                // Test monthly trends
+                console.log('Testing monthly trends...');
+                const trendsResponse = await fetch(`${baseURL}/analytics/monthly-trends?months=12`, {
+                    headers
+                });
+                const trendsData = await trendsResponse.json();
+                console.log('Monthly trends:', trendsData);
+                
+                // Display results
+                document.getElementById('results').innerHTML = `
+                    <h2>Results:</h2>
+                    <h3>Monthly Summary:</h3>
+                    <pre>${JSON.stringify(summaryData, null, 2)}</pre>
+                    <h3>Category Breakdown:</h3>
+                    <pre>${JSON.stringify(categoryData, null, 2)}</pre>
+                    <h3>Monthly Trends:</h3>
+                    <pre>${JSON.stringify(trendsData, null, 2)}</pre>
+                `;
+                
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('results').innerHTML = `<p>Error: ${error.message}</p>`;
+            }
+        }
+        
+        // Run test on page load
+        testAPI();
+    </script>
+</body>
+</html>

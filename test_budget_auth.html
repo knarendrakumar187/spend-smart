@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Budget Authentication</title>
+</head>
+<body>
+    <h1>Test Budget Authentication</h1>
+    <div>
+        <h2>1. Register User</h2>
+        <button onclick="registerUser()">Register Test User</button>
+        <div id="registerResult"></div>
+    </div>
+    
+    <div>
+        <h2>2. Login</h2>
+        <button onclick="loginUser()">Login</button>
+        <div id="loginResult"></div>
+    </div>
+    
+    <div>
+        <h2>3. Add Test Expense</h2>
+        <button onclick="addTestExpense()">Add Test Expense</button>
+        <div id="expenseResult"></div>
+    </div>
+    
+    <div>
+        <h2>4. Create Budget</h2>
+        <button onclick="createBudget()">Create Manual Budget</button>
+        <div id="budgetResult"></div>
+    </div>
+    
+    <div>
+        <h2>5. Auto-Create Budgets from Expenses</h2>
+        <button onclick="autoCreateBudgets()">Auto-Create Budgets</button>
+        <div id="autoResult"></div>
+    </div>
+
+    <script>
+        let authToken = null;
+        
+        async function registerUser() {
+            try {
+                const response = await fetch('http://localhost:8081/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: 'testuser',
+                        email: 'test@example.com',
+                        password: 'password123'
+                    })
+                });
+                
+                const data = await response.json();
+                document.getElementById('registerResult').innerHTML = `Status: ${response.status}<br>Response: ${JSON.stringify(data)}`;
+                
+                if (response.ok) {
+                    authToken = data.token;
+                    console.log('Auth token:', authToken);
+                }
+            } catch (error) {
+                document.getElementById('registerResult').innerHTML = `Error: ${error.message}`;
+            }
+        }
+        
+        async function loginUser() {
+            try {
+                const response = await fetch('http://localhost:8081/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'test@example.com',
+                        password: 'password123'
+                    })
+                });
+                
+                const data = await response.json();
+                document.getElementById('loginResult').innerHTML = `Status: ${response.status}<br>Response: ${JSON.stringify(data)}`;
+                
+                if (response.ok) {
+                    authToken = data.token;
+                    console.log('Auth token:', authToken);
+                }
+            } catch (error) {
+                document.getElementById('loginResult').innerHTML = `Error: ${error.message}`;
+            }
+        }
+        
+        async function addTestExpense() {
+            if (!authToken) {
+                alert('Please login first');
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:8081/api/expenses', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify({
+                        category: 'Food',
+                        amount: 1500,
+                        date: '2025-07-17',
+                        description: 'Test expense for budget creation'
+                    })
+                });
+                
+                const data = await response.text();
+                document.getElementById('expenseResult').innerHTML = `Status: ${response.status}<br>Response: ${data}`;
+            } catch (error) {
+                document.getElementById('expenseResult').innerHTML = `Error: ${error.message}`;
+            }
+        }
+        
+        async function createBudget() {
+            if (!authToken) {
+                alert('Please login first');
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:8081/api/budgets', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify({
+                        category: 'Food',
+                        amount: 5000,
+                        monthYear: '2025-07'
+                    })
+                });
+                
+                const data = await response.text();
+                document.getElementById('budgetResult').innerHTML = `Status: ${response.status}<br>Response: ${data}`;
+            } catch (error) {
+                document.getElementById('budgetResult').innerHTML = `Error: ${error.message}`;
+            }
+        }
+        
+        async function autoCreateBudgets() {
+            if (!authToken) {
+                alert('Please login first');
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:8081/api/budgets/auto-create?monthYear=2025-07', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    }
+                });
+                
+                const data = await response.text();
+                document.getElementById('autoResult').innerHTML = `Status: ${response.status}<br>Response: ${data}`;
+            } catch (error) {
+                document.getElementById('autoResult').innerHTML = `Error: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>

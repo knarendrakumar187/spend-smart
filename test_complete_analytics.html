@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Analytics Test</title>
+</head>
+<body>
+    <h1>Complete Analytics Test</h1>
+    <button onclick="registerAndTest()">Register, Login, Add Data & Test Analytics</button>
+    <div id="results"></div>
+
+    <script>
+        async function registerAndTest() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<p>Starting test...</p>';
+            
+            try {
+                // Step 1: Register user
+                console.log('Step 1: Registering user...');
+                const registerResponse = await fetch('http://localhost:8081/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: 'analyticsuser',
+                        email: 'analytics@test.com',
+                        password: 'password123'
+                    })
+                });
+                
+                const registerData = await registerResponse.text();
+                console.log('Register response:', registerData);
+                
+                // Step 2: Login
+                console.log('Step 2: Logging in...');
+                const loginResponse = await fetch('http://localhost:8081/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'analytics@test.com',
+                        password: 'password123'
+                    })
+                });
+                
+                const loginData = await loginResponse.json();
+                console.log('Login response:', loginData);
+                
+                if (!loginData.token) {
+                    results.innerHTML += '<p>Login failed</p>';
+                    return;
+                }
+                
+                const token = loginData.token;
+                
+                // Step 3: Add sample expenses
+                console.log('Step 3: Adding sample expenses...');
+                const sampleResponse = await fetch('http://localhost:8081/api/test/add-sample-expenses?username=analyticsuser', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const sampleData = await sampleResponse.text();
+                console.log('Sample data response:', sampleData);
+                
+                // Step 4: Test analytics endpoints
+                console.log('Step 4: Testing analytics endpoints...');
+                
+                // Test monthly summary
+                const summaryResponse = await fetch('http://localhost:8081/api/analytics/monthly-summary?month=07&year=2025', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const summaryData = await summaryResponse.json();
+                console.log('Monthly summary:', summaryData);
+                
+                // Test category breakdown
+                const categoryResponse = await fetch('http://localhost:8081/api/analytics/category-breakdown?month=07&year=2025', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const categoryData = await categoryResponse.json();
+                console.log('Category breakdown:', categoryData);
+                
+                // Test monthly trends
+                const trendsResponse = await fetch('http://localhost:8081/api/analytics/monthly-trends?months=12', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const trendsData = await trendsResponse.json();
+                console.log('Monthly trends:', trendsData);
+                
+                // Display results
+                results.innerHTML = `
+                    <h2>Test Results:</h2>
+                    <h3>Registration:</h3>
+                    <pre>${registerData}</pre>
+                    <h3>Login:</h3>
+                    <pre>${JSON.stringify(loginData, null, 2)}</pre>
+                    <h3>Sample Data:</h3>
+                    <pre>${sampleData}</pre>
+                    <h3>Monthly Summary:</h3>
+                    <pre>${JSON.stringify(summaryData, null, 2)}</pre>
+                    <h3>Category Breakdown:</h3>
+                    <pre>${JSON.stringify(categoryData, null, 2)}</pre>
+                    <h3>Monthly Trends:</h3>
+                    <pre>${JSON.stringify(trendsData, null, 2)}</pre>
+                `;
+                
+            } catch (error) {
+                console.error('Error:', error);
+                results.innerHTML += `<p>Error: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

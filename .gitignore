@@ -1,0 +1,8 @@
+.idea/
+.vscode/
+node_modules/
+target/
+*.class
+*.log
+.DS_Store
+backend/.git_backup

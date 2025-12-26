@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Sample Data</title>
+</head>
+<body>
+    <h1>Add Sample Data</h1>
+    <button onclick="addSampleData()">Add Sample Expenses</button>
+    <div id="results"></div>
+
+    <script>
+        async function addSampleData() {
+            try {
+                // First, login to get token
+                const loginResponse = await fetch('http://localhost:8081/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'narendrakadd@gmail.com',
+                        password: 'password123'
+                    })
+                });
+                
+                const loginData = await loginResponse.json();
+                console.log('Login response:', loginData);
+                
+                if (!loginData.token) {
+                    document.getElementById('results').innerHTML = 'Login failed';
+                    return;
+                }
+                
+                // Now add sample expenses
+                const sampleResponse = await fetch('http://localhost:8081/api/test/add-sample-expenses?username=narendrakadd@gmail.com', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${loginData.token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const sampleData = await sampleResponse.text();
+                console.log('Sample data response:', sampleData);
+                
+                document.getElementById('results').innerHTML = `
+                    <h2>Success!</h2>
+                    <p>Sample expenses added: ${sampleData}</p>
+                `;
+                
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('results').innerHTML = `<p>Error: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>
