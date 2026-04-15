@@ -44,34 +44,6 @@ Tailwind CSS
 Vite
 Database
 MySQL / H2 (configurable)
-📂 Project Structure
-spend-smart/
-│
-├── backend/
-│   ├── src/main/java/com/finance/
-│   │   ├── component/
-│   │   ├── config/
-│   │   ├── controller/
-│   │   ├── dto/
-│   │   ├── entity/
-│   │   ├── exception/
-│   │   ├── repository/
-│   │   ├── security/
-│   │   ├── service/
-│   │   └── PersonalFinanceApplication.java
-│   │
-│   ├── src/main/resources/
-│   ├── pom.xml
-│   └── backend-structure.md
-│
-├── frontend/
-│   ├── index.html
-│   ├── test_*.html        # API testing pages
-│   ├── tailwind.config.js
-│   ├── vite.config.ts
-│   └── package.json
-│
-└── README.md
 ⚙️ Setup & Installation
 🔧 Prerequisites
 Java 17+
